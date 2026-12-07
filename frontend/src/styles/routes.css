@@ -1,0 +1,46 @@
+.side-nav a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 12px;
+  border-radius: 7px;
+  background: transparent;
+  color: #a5a6b1;
+  font-size: 12px;
+  text-align: left;
+  text-decoration: none;
+}
+
+.side-nav a span {
+  width: 16px;
+  text-align: center;
+  font-size: 16px;
+}
+
+.side-nav a.active {
+  background: #28283e;
+  color: #e5e0ff;
+}
+
+.side-nav a.active span {
+  color: #a69af3;
+}
+
+.loading-state {
+  padding: 44px 10px;
+  color: #85848e;
+  font-size: 12px;
+  text-align: center;
+}
+
+@media (max-width: 740px) {
+  .side-nav a {
+    gap: 0;
+    padding: 8px 11px;
+    font-size: 0;
+  }
+
+  .side-nav a span {
+    font-size: 17px;
+  }
+}

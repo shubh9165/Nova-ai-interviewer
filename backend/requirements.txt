@@ -1,0 +1,17 @@
+fastapi
+uvicorn[standard]
+pydantic[email]
+langchain
+langgraph
+mysql-connector-python
+sqlalchemy
+python-dotenv
+pymysql
+pyjwt
+pwdlib[argon2]
+langchain-core
+langchain-groq
+faster_whisper
+kokoro>=0.9.4
+alembic
+pymysql

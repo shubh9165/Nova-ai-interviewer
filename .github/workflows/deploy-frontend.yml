@@ -1,0 +1,89 @@
+
+name: Deploy React Frontend to AWS EC2
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'frontend/**'
+      - '.github/workflows/deploy-frontend.yml'
+
+jobs:
+
+  # ==========================
+  # CONTINUOUS INTEGRATION
+  # ==========================
+
+  Continuous-Integration:
+
+    runs-on: ubuntu-latest
+
+    steps:
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ secrets.AWS_DEFAULT_REGION }}
+
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build, Tag and Push Frontend Image
+        env:
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          ECR_REPOSITORY: ${{ secrets.FRONTEND_ECR_REPO }}
+          IMAGE_TAG: latest
+        run: |
+          docker build \
+            --build-arg VITE_API_URL=${{ secrets.VITE_API_URL }} \
+            -t $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG \
+            ./frontend
+
+          docker push $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG
+
+
+  # ==========================
+  # CONTINUOUS DEPLOYMENT
+  # ==========================
+
+  Continuous-Deployment:
+
+    needs: Continuous-Integration
+
+    runs-on: self-hosted
+
+    steps:
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ secrets.AWS_DEFAULT_REGION }}
+
+      - name: Login to Amazon ECR
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Pull Frontend Image
+        run: |
+          docker pull ${{ secrets.FRONTEND_ECR_REGISTRY }}/${{ secrets.FRONTEND_ECR_REPO }}:latest
+
+      - name: Stop Existing Frontend Container
+        run: |
+          docker stop nova-frontend || true
+          docker rm nova-frontend || true
+
+      - name: Run Frontend Container
+        run: |
+          docker run -d \
+            --name nova-frontend \
+            --restart unless-stopped \
+            -p 80:80 \
+            ${{ secrets.FRONTEND_ECR_REGISTRY }}/${{ secrets.FRONTEND_ECR_REPO }}:latest
