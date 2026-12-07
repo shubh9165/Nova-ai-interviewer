@@ -1,6 +1,6 @@
 from sqlalchemy import create_engine
 from sqlalchemy.orm import declarative_base, sessionmaker
-
+import os
 from .config import Settings
 
 connect_args = {"check_same_thread": False} if Settings.DATABASE_URL.startswith("sqlite") else {}
