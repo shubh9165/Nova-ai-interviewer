@@ -10,17 +10,10 @@ on:
       - '.github/workflows/deploy-frontend.yml'
 
 jobs:
-
-  # ==========================
-  # CONTINUOUS INTEGRATION
-  # ==========================
-
   Continuous-Integration:
-
     runs-on: ubuntu-latest
 
     steps:
-
       - name: Checkout
         uses: actions/checkout@v4
 
@@ -35,32 +28,23 @@ jobs:
         id: login-ecr
         uses: aws-actions/amazon-ecr-login@v2
 
-      - name: Build, Tag and Push Frontend Image
+      - name: Build and Push Frontend Image
         env:
           ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
           ECR_REPOSITORY: ${{ secrets.FRONTEND_ECR_REPO }}
-          IMAGE_TAG: latest
         run: |
           docker build \
             --build-arg VITE_API_URL=${{ secrets.VITE_API_URL }} \
-            -t $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG \
+            -t $ECR_REGISTRY/$ECR_REPOSITORY:latest \
             ./frontend
 
-          docker push $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG
-
-
-  # ==========================
-  # CONTINUOUS DEPLOYMENT
-  # ==========================
+          docker push $ECR_REGISTRY/$ECR_REPOSITORY:latest
 
   Continuous-Deployment:
-
     needs: Continuous-Integration
-
     runs-on: self-hosted
 
     steps:
-
       - name: Configure AWS Credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
