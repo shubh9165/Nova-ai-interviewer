@@ -6,7 +6,7 @@ load_dotenv()
 
 
 class Settings:
-    DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./nova_interviewer.db")
+    DATABASE_URL = os.getenv("DATABASE_URL")
     SECRET_KEY = os.getenv("SECRET_KEY", "local-development-key-change-before-deploying")
     JWT_ALGORITHM = "HS256"
     EXPIRES_TOKEN_MINUTES = int(os.getenv("EXPIRES_TOKEN_MINUTES", "600"))
