@@ -64,8 +64,9 @@ jobs:
             exit 1
           fi
 
-          # Transfer DATABASE_URL securely to EC2
-          printf 'DATABASE_URL=%s\n' "$DATABASE_URL" | \
+          # Transfer DATABASE_URL and FRONTEND_ORIGINS securely to EC2
+          printf 'DATABASE_URL=%s\nFRONTEND_ORIGINS=%s\n' \
+            "$DATABASE_URL" "$FRONTEND_ORIGINS" | \
             ssh -o StrictHostKeyChecking=accept-new \
             "$EC2_USER@$EC2_HOST" \
             'umask 077; cat > /tmp/nova-backend.env'
