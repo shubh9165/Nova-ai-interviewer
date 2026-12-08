@@ -11,7 +11,5 @@ pyjwt
 pwdlib[argon2]
 langchain-core
 langchain-groq
-faster_whisper
-kokoro>=0.9.4
 alembic
 pymysql
