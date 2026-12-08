@@ -53,11 +53,12 @@ jobs:
           aws-region: ${{ secrets.AWS_DEFAULT_REGION }}
 
       - name: Login to Amazon ECR
+        id: login-ecr
         uses: aws-actions/amazon-ecr-login@v2
 
       - name: Pull Frontend Image
         run: |
-          docker pull ${{ secrets.FRONTEND_ECR_REGISTRY }}/${{ secrets.FRONTEND_ECR_REPO }}:latest
+          docker pull ${{ steps.login-ecr.outputs.registry }}/${{ secrets.FRONTEND_ECR_REPO }}:latest
 
       - name: Stop Existing Frontend Container
         run: |
@@ -70,4 +71,4 @@ jobs:
             --name nova-frontend \
             --restart unless-stopped \
             -p 80:80 \
-            ${{ secrets.FRONTEND_ECR_REGISTRY }}/${{ secrets.FRONTEND_ECR_REPO }}:latest
+            ${{ steps.login-ecr.outputs.registry }}/${{ secrets.FRONTEND_ECR_REPO }}:latest
