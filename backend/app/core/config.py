@@ -11,4 +11,8 @@ class Settings:
     JWT_ALGORITHM = "HS256"
     EXPIRES_TOKEN_MINUTES = int(os.getenv("EXPIRES_TOKEN_MINUTES", "600"))
     GROQ_API_KEY = os.getenv("GROQ_API_KEY")
-    FRONTEND_ORIGINS = os.getenv("FRONTEND_ORIGINS")
+    FRONTEND_ORIGINS = [
+    origin.strip().rstrip("/")
+    for origin in os.getenv("FRONTEND_ORIGINS", "").split(",")
+    if origin.strip()
+    ]

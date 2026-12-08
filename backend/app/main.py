@@ -29,7 +29,7 @@ app = FastAPI(title="Nova AI Interviewer")
 logger = logging.getLogger(__name__)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[origin.strip() for origin in Settings.FRONTEND_ORIGINS if origin.strip()],
+    allow_origins=Settings.FRONTEND_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
