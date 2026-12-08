@@ -54,19 +54,25 @@ jobs:
           ECR_REPOSITORY: ${{ secrets.BACKEND_ECR_REPO }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           FRONTEND_ORIGINS: ${{ secrets.FRONTEND_ORIGINS }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
 
         run: |
           set -e
 
-          # Validate DATABASE_URL
+          # Validate required secrets
           if [ -z "$DATABASE_URL" ]; then
             echo "DATABASE_URL secret is missing!"
             exit 1
           fi
 
-          # Transfer DATABASE_URL and FRONTEND_ORIGINS securely to EC2
-          printf 'DATABASE_URL=%s\nFRONTEND_ORIGINS=%s\n' \
-            "$DATABASE_URL" "$FRONTEND_ORIGINS" | \
+          if [ -z "$GROQ_API_KEY" ]; then
+            echo "GROQ_API_KEY secret is missing!"
+            exit 1
+          fi
+
+          # Transfer environment variables securely to EC2
+          printf 'DATABASE_URL=%s\nFRONTEND_ORIGINS=%s\nGROQ_API_KEY=%s\n' \
+            "$DATABASE_URL" "$FRONTEND_ORIGINS" "$GROQ_API_KEY" | \
             ssh -o StrictHostKeyChecking=accept-new \
             "$EC2_USER@$EC2_HOST" \
             'umask 077; cat > /tmp/nova-backend.env'
