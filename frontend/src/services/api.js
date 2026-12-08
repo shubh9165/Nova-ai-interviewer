@@ -1,7 +1,13 @@
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
+
+const API_URL = (
+  import.meta.env.VITE_API_URL || "http://localhost:8000"
+).replace(/\/+$/, "");
 
 export async function request(path, { token, ...options } = {}) {
-  const response = await fetch(`${API_URL}${path}`, {
+  // Ensure exactly one slash between base URL and endpoint
+  const endpoint = `/${path.replace(/^\/+/, "")}`;
+
+  const response = await fetch(`${API_URL}${endpoint}`, {
     ...options,
     headers: {
       "Content-Type": "application/json",
@@ -9,7 +15,14 @@ export async function request(path, { token, ...options } = {}) {
       ...options?.headers,
     },
   });
+
   const body = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(body.detail || "Something went wrong. Please try again.");
+
+  if (!response.ok) {
+    throw new Error(
+      body.detail || "Something went wrong. Please try again."
+    );
+  }
+
   return body;
 }
