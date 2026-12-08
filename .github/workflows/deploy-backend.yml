@@ -10,7 +10,6 @@ on:
       - '.github/workflows/deploy-backend.yml'
 
 jobs:
-
   Continuous-Integration:
     runs-on: ubuntu-latest
 
@@ -34,46 +33,44 @@ jobs:
           ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
           ECR_REPOSITORY: ${{ secrets.BACKEND_ECR_REPO }}
         run: |
-          docker build -t $ECR_REGISTRY/$ECR_REPOSITORY:latest ./backend
-          docker push $ECR_REGISTRY/$ECR_REPOSITORY:latest
-
+          docker build -t "$ECR_REGISTRY/$ECR_REPOSITORY:latest" ./backend
+          docker push "$ECR_REGISTRY/$ECR_REPOSITORY:latest"
 
   Continuous-Deployment:
     needs: Continuous-Integration
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
 
     steps:
-      - name: Configure AWS Credentials
-        uses: aws-actions/configure-aws-credentials@v4
+      - name: Start SSH Agent
+        uses: webfactory/ssh-agent@v0.9.0
         with:
-          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          aws-region: ${{ secrets.AWS_DEFAULT_REGION }}
+          ssh-private-key: ${{ secrets.EC2_SSH_PRIVATE_KEY }}
 
-      - name: Login to Amazon ECR
-        id: login-ecr
-        uses: aws-actions/amazon-ecr-login@v2
-
-      - name: Pull Backend Image
+      - name: Deploy Backend on EC2
         env:
-          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_USER: ${{ secrets.EC2_USER }}
+          AWS_DEFAULT_REGION: ${{ secrets.AWS_DEFAULT_REGION }}
           ECR_REPOSITORY: ${{ secrets.BACKEND_ECR_REPO }}
         run: |
-          echo "Pulling backend image..."
-          docker pull "$ECR_REGISTRY/$ECR_REPOSITORY:latest"
+          ssh -o StrictHostKeyChecking=accept-new "$EC2_USER@$EC2_HOST" \
+            "AWS_DEFAULT_REGION='$AWS_DEFAULT_REGION' ECR_REPOSITORY='$ECR_REPOSITORY' bash -s" <<'EOF'
+              set -e
 
-      - name: Stop Existing Backend Container
-        run: |
-          docker stop nova-backend || true
-          docker rm nova-backend || true
+              ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+              ECR_REGISTRY="$ACCOUNT_ID.dkr.ecr.$AWS_DEFAULT_REGION.amazonaws.com"
 
-      - name: Run Backend Container
-        env:
-          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
-          ECR_REPOSITORY: ${{ secrets.BACKEND_ECR_REPO }}
-        run: |
-          docker run -d \
-            --name nova-backend \
-            --restart unless-stopped \
-            -p 8000:8000 \
-            "$ECR_REGISTRY/$ECR_REPOSITORY:latest"
+              aws ecr get-login-password --region "$AWS_DEFAULT_REGION" \
+                | docker login --username AWS --password-stdin "$ECR_REGISTRY"
+
+              docker pull "$ECR_REGISTRY/$ECR_REPOSITORY:latest"
+
+              docker stop nova-backend || true
+              docker rm nova-backend || true
+
+              docker run -d \
+                --name nova-backend \
+                --restart unless-stopped \
+                -p 8000:8000 \
+                "$ECR_REGISTRY/$ECR_REPOSITORY:latest"
+          EOF
