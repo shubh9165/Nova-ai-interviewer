@@ -70,5 +70,5 @@ jobs:
           docker run -d \
             --name nova-frontend \
             --restart unless-stopped \
-            -p 80:80 \
+            -p 127.0.0.1:3000:80 \
             ${{ steps.login-ecr.outputs.registry }}/${{ secrets.FRONTEND_ECR_REPO }}:latest
