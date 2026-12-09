@@ -1,7 +1,5 @@
 
-const API_URL = (
-  import.meta.env.VITE_API_URL || "http://localhost:8000"
-).replace(/\/+$/, "");
+const API_URL = "";
 
 export async function request(path, { token, ...options } = {}) {
   // Ensure exactly one slash between base URL and endpoint
